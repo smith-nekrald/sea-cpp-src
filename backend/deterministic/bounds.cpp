@@ -5,7 +5,7 @@
 // (c) Smith School of Business, 2023
 // (c) Smith School of Business, 2025
 
-#include "ipopt_backend.h"
+#include "deterministic_backend.h"
 #include "../lagrangian_relaxation/index.h"
 
 #include <limits>
@@ -19,7 +19,8 @@ using ArcType = InputData::Arc::Type;
 using std::size_t;
 
 
-void IpoptBackend::initBoundsLR(vector<double>* vlowerPtr, vector<double>* vupperPtr) const {
+void DeterministicBackend::initBoundsLR(
+        vector<double>* vlowerPtr, vector<double>* vupperPtr) const {
     const auto& input = config.inputManager->getConstData();
     const auto& links = config.linksManager->getConstData();
     const auto& indexMap = indexManager->getConstData();
@@ -123,7 +124,8 @@ void IpoptBackend::initBoundsLR(vector<double>* vlowerPtr, vector<double>* vuppe
     }
 }
 
-void IpoptBackend::initConstraintsLR(vector<double>* glowerPtr, vector<double>* gupperPtr) const {
+void DeterministicBackend::initConstraintsLR(
+        vector<double>* glowerPtr, vector<double>* gupperPtr) const {
     const auto& indexMap = indexManager->getConstData();
     const auto& input = config.inputManager->getConstData();
 

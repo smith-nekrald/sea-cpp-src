@@ -231,7 +231,8 @@ vector<double> UFGMOptimizer::computeArgMinPhi(
 
 string UFGMOptimizer::makeIpoptOptions() const {
     std::string options = "";
-    options += "Sparse true reverse \n";
+    options += "Retape true \n";
+    options += "Sparse false \n";
     options += "String linear_solver ma57 \n";
     options += "Integer max_iter     3000 \n"; // default 3000
     options += "Numeric tol          1e-4 \n"; // default 1e-8

@@ -11,6 +11,7 @@
 #include "index_map.h"
 #include "../../algorithm/state.h"
 #include "../dual_variables.h"
+#include "ipopt/ipopt_config.h"
 
 #if defined NDEBUG
     #define NOUNDEF
@@ -28,54 +29,28 @@ namespace sea {
 namespace backend {
 
 /**
- * @brief Describes memory management and/or approximations for Ipopt when computing Hessian.
+ * TODO(@nekrald): Documentation
  */
-enum class MemoryStrategy {
-    EXACT_COMPUTATION,      ///< Computing Hessian completely.
-    LIMITED_MEMORY_BFGS,    ///< BFGS approximation when computing Hessian.
-    LIMITED_MEMORY_SR1,     ///< SR1 approximation when computing Hessian.
+enum class NonlinearSolver {
+    KNITRO_SOLVER,
+    IPOPT_SOLVER
 };
 
-/**
- * @brief Describes CppAD Auto-Derivation strategy.
- */
-enum class DerivativeStrategy {
-    FORWARD,    ///< Forward Auto-Derivatives.
-    BACKWARD    ///< Backward Auto-Derivatives.
-};
 
 /**
- * @brief Describes type of Linear Solver to used in Ipopt Solver.
+ * @brief Configures Deterministic Backend.
  */
-enum class LinearSolver {
-    MA27,   ///< HSL-MA27 Linear Solver.
-    MA57,   ///< HSL-MA57 Linear Solver.
-    MA86,   ///< HSL-MA86 Linear Solver.
-    MA97,   ///< HSL-MA97 Linear Solver.
-    MA77,   ///< HSL-MA77 Linear Solver.
-    MUMPS,  ///< MUMPS Linear Solver.
-};
-
-/**
- * @brief Configures Ipopt Backend.
- */
-struct IpoptBackendConfig {
+struct DeterministicBackendConfig {
     /// @brief Manager for Input Data.
     ConstInputManagerPtr inputManager;
     /// @brief  Manager for Input Links.
     ConstLinksManagerPtr linksManager;
 
-    /// @brief Type of memory management when computing Hessian.
-    MemoryStrategy memoryManagement = MemoryStrategy::EXACT_COMPUTATION;
-    /// @brief Strategy for CppAD auto-derivation.
-    DerivativeStrategy derivativeComputation = DerivativeStrategy::BACKWARD;
-    /// @brief Type of linear solver to use in Ipopt.
-    LinearSolver solver = LinearSolver::MA27;
+    /// @brief TODO(nekrald)
+    ipopt::IpoptSolverConfig ipopt_config;
+    /// @brief TODO(nekrald)
+    knitro::KnitroSolverConfig knitro_config;
 
-    /// @brief Level of verbose output while running Ipopt solver to log file.
-    int filePrintLevel = 5;
-    /// @brief Level of verbose output while running Ipopt solver to CLI.
-    int printLevel = 5;
 
     /// @brief If true, backend tends to optimize RAM memory performance.
     bool needMemory = false;
@@ -95,14 +70,14 @@ struct IpoptBackendConfig {
 /**
  * @brief Entity for performing all operations for fluid approximation when optimized with Ipopt.
  */
-class IpoptBackend {
+class DeterministicBackend {
 public:
     /**
      * @brief Constructs a new IpoptBackend object.
      *
      * @param config Backend Configuration.
      */
-    IpoptBackend(const IpoptBackendConfig& config);
+    DeterministicBackend(const DeterministicBackendConfig& config);
     /**
      * @brief Updates inner state and variables assuming that the decision is valid for a prefix
      * until specified time in timeParameters.
@@ -164,7 +139,7 @@ public:
     /**
      * @brief Virtual destructor to ensure correct C++ polymorphism.
      */
-    virtual ~IpoptBackend() {}
+    virtual ~DeterministicBackend() {}
 
 protected:
     /**
@@ -411,3 +386,4 @@ void logSelectedAllotments(const vector<bool>& acceptedAllotments, BackendType b
 
 } // namespace backend
 } // namespace sea
+

@@ -5,7 +5,7 @@
 // (c) Smith School of Business, 2023
 // (c) Smith School of Business, 2025
 
-#include "ipopt_backend.h"
+#include "deterministic_backend.h"
 #include "../lagrangian_relaxation/index.h"
 
 #include <string>
@@ -18,8 +18,9 @@ using EventType = InputData::Event::Type;
 using ArcType = InputData::Arc::Type;
 using std::size_t;
 
-IpoptBackend::IpoptBackend(const IpoptBackendConfig& aConfig) : config (aConfig) {
-    std::string filePath = "ipopt_index_map_" + makeUniqueFileName();
+DeterministicBackend::DeterministicBackend(
+        const DeterministicBackendConfig& aConfig) : config (aConfig) {
+    std::string filePath = "deterministic_index_map_" + makeUniqueFileName();
     ManagerConfig indexMapConfig = {config.needMemory, filePath, true};
     indexManager = std::make_shared<DataManager<IpoptIndexMap>>(indexMapConfig);
     createIndexMap(config.inputManager->getConstData(),
@@ -31,17 +32,18 @@ IpoptBackend::IpoptBackend(const IpoptBackendConfig& aConfig) : config (aConfig)
     utilizationRatio = config.defaultUtilizationRatio;
 }
 
-void IpoptBackend::moveDecisionToTime(
+void DeterministicBackend::moveDecisionToTime(
         TimeParameters timeParameters,
         DecisionManagerPtr decisionManager,
         ConstActionManagerPtr actionManager,
         double* objectiveEstimation,
         DualVariables* duals) {
     recalculate(
-        timeParameters, decisionManager, actionManager, true, nullptr, objectiveEstimation, duals);
+        timeParameters, decisionManager, actionManager,
+        true, nullptr, objectiveEstimation, duals);
 }
 
-vector<bool> IpoptBackend::provideAllotments(double* objectiveEstimation) {
+vector<bool> DeterministicBackend::provideAllotments(double* objectiveEstimation) {
     std::string filePath = "decision_" + makeUniqueFileName();
     ManagerConfig decisionConfig = {config.needMemory, filePath, true};
     TimeParameters timeParameters;
@@ -53,8 +55,9 @@ vector<bool> IpoptBackend::provideAllotments(double* objectiveEstimation) {
     return answer;
 }
 
-DecisionManagerPtr IpoptBackend::bendersQuery(const vector<bool>& selectedAllotments,
-         double* objectiveEstimation, DualVariables* duals) {
+DecisionManagerPtr DeterministicBackend::bendersQuery(
+        const vector<bool>& selectedAllotments,
+        double* objectiveEstimation, DualVariables* duals) {
     std::string filePath = "decision_" + makeUniqueFileName();
     ManagerConfig decisionConfig = {config.needMemory, filePath, true};
 

@@ -12,7 +12,7 @@ namespace sea {
 namespace backend {
 
 // Useful functions.
-std::string makeOptionsFromConfig(const IpoptBackendConfig& config) {
+std::string makeIpoptOptionsFromConfig(const IpoptBackendConfig& config) {
     std::string options = "";
     if (config.derivativeComputation == DerivativeStrategy::FORWARD) {
         options += "Sparse true forward \n";

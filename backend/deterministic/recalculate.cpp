@@ -1,4 +1,4 @@
-// Implements IpoptBackend::recalculate and corresponding stages.
+// Implements DeterministicBackend::recalculate and corresponding stages.
 
 // Author: Aliaksandr Nekrashevich
 // Email: aliaksandr.nekrashevich@queensu.ca
@@ -6,7 +6,7 @@
 // (c) Smith School of Business, 2025
 
 
-#include "ipopt_backend.h"
+#include "deterministic_backend.h"
 #include "optimization_problem.h"
 #include "../lagrangian_relaxation/index.h"
 
@@ -22,7 +22,8 @@ using ArcType = InputData::Arc::Type;
 using std::size_t;
 
 
-void IpoptBackend::formDuals(const vector<double>& lambdas, DualVariables* duals) const {
+void DeterministicBackend::formIpoptDuals(
+        const vector<double>& lambdas, DualVariables* duals) const {
     if (duals != nullptr) {
         const auto& input = config.inputManager->getConstData();
         const auto& links = config.linksManager->getConstData();
@@ -43,8 +44,11 @@ void IpoptBackend::formDuals(const vector<double>& lambdas, DualVariables* duals
     }
 }
 
-void IpoptBackend::initializeSuppliedAllotments(ConstDecisionManagerPtr decisionManager,
-        vector<double>* vlowerPtr, vector<double>* vupperPtr, vector<double>* variablesPtr) const {
+void DeterministicBackend::initializeSuppliedAllotments(
+        ConstDecisionManagerPtr decisionManager,
+        vector<double>* vlowerPtr,
+        vector<double>* vupperPtr,
+        vector<double>* variablesPtr) const {
     const auto& input =  config.inputManager->getConstData();
     const auto& indexMap = indexManager->getConstData();
     for (unsigned idAllotment = 0; idAllotment < input.allotments.size(); ++idAllotment) {
@@ -163,7 +167,6 @@ void IpoptBackend::supplyAllotmentsFromSolution(
                 = vupperPtr->at(variableId) = integer;
     }
 
-
     if (writeToDecision) {
         auto* decision = decisionManagerToWrite->get();
         decision->allotmentAccepted = acceptedAllotments;
@@ -200,7 +203,56 @@ void IpoptBackend::initVariables(const vector<double>& vlower,
     }
 }
 
-void IpoptBackend::recalculate(
+void DeterministicBackend::callIpoptSolver(
+        const TimeParameters& timeParameters,
+        const vector<double>& vlower,
+        const vector<double>& vupper,
+        const vector<double>& glower,
+        const vector<double>& gupper,
+        const OptimizationConfig& problemConfig,
+        OptimizationProblem* problemPtr,
+        vector<double>* variablesPtr) {
+    vector<double>& variables = *variablesPtr;
+    OptimizationProblem& problem = *problemPtr;
+
+    logConstraints(vlower, vupper, glower, gupper, variables, indexManager->getConstData());
+
+    std::string options = makeIpoptOptionsFromConfig(config);
+    logOptions(options);
+
+    CppAD::ipopt::solve_result<vector<double>> solution;
+    CppAD::ipopt::solve<std::vector<double>, OptimizationProblem>(
+          options, variables, vlower, vupper, glower, gupper, problem, solution
+    );
+    assert(variables.size() == solution.x.size());
+    variables = solution.x;
+
+    if (!timeParameters.allotmentsSupplied) {
+        const vector<double> solutionValues = solution.x;
+        supplyAllotmentsFromSolution(
+            solutionValues, decisionManagerToWrite, writeToDecision,
+            allotmentsToSelect, &vlower, &vupper, &variables);
+    }
+    if (config.saveVariables) {
+        canInitVariables = true;
+        lastVariables = variables;
+    }
+
+    // Export duals in case they are required, i.e. duals != nullptr.
+    formIpoptDuals(solution.lambda, duals);
+
+    if (writeToDecision) {
+        writeSolutionToDecision(timeParameters, solution.x, decisionManagerToWrite);
+    }
+
+    // If objective estimation is requested, fill the corresponding pointer.
+    if (objectiveEstimation != nullptr) {
+        *objectiveEstimation = -solution.solve_result::obj_value;
+    }
+}
+
+
+void DeterministicBackend::recalculate(
         TimeParameters timeParameters,
         DecisionManagerPtr decisionManagerToWrite,
         ConstActionManagerPtr currentActionManager,
@@ -236,44 +288,15 @@ void IpoptBackend::recalculate(
     problemConfig.utilizationRatio = utilizationRatio;
     OptimizationProblem problem(problemConfig);
 
-    logConstraints(vlower, vupper, glower, gupper, variables, indexManager->getConstData());
-
-    std::string options = makeOptionsFromConfig(config);
-    logOptions(options);
-
-    CppAD::ipopt::solve_result<vector<double>> solution;
-    CppAD::ipopt::solve<std::vector<double>, OptimizationProblem>(
-          options, variables, vlower, vupper, glower, gupper, problem, solution
-    );
-    assert(variables.size() == solution.x.size());
-    variables = solution.x;
-
-    if (!timeParameters.allotmentsSupplied) {
-        const vector<double> solutionValues = solution.x;
-        supplyAllotmentsFromSolution(
-            solutionValues, decisionManagerToWrite, writeToDecision,
-            allotmentsToSelect, &vlower, &vupper, &variables);
+    // TODO(@nekrald): Complete function
+    if (solver type is Ipopt) {
+        call Ipopt function
+    } else {
+        call Knitro function
     }
-    if (config.saveVariables) {
-        canInitVariables = true;
-        lastVariables = variables;
-    }
-
-    // Export duals in case they are required, i.e. duals != nullptr.
-    formDuals(solution.lambda, duals);
-
-    if (writeToDecision) {
-        writeSolutionToDecision(timeParameters, solution.x, decisionManagerToWrite);
-    }
-
-    // If objective estimation is requested, fill the corresponding pointer.
-    if (objectiveEstimation != nullptr) {
-        *objectiveEstimation = -solution.solve_result::obj_value;
-    }
-
 }
 
-void IpoptBackend::writeSolutionToDecision(
+void DeterministicBackend::writeSolutionToDecision(
         const TimeParameters& timeParameters,
         const vector<double>& solutionValues,
     DecisionManagerPtr decisionManagerToWrite) const {
