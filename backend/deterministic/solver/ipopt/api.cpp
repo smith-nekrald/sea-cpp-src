@@ -1,18 +1,22 @@
-// String-related API.
+// TODO(@nekrald): Documentation
 
 // Author: Aliaksandr Nekrashevich
 // Email: aliaksandr.nekrashevich@queensu.ca
 // (c) Smith School of Business, 2025
+// (c) Smith School of Business, 2026
 
-#include "ipopt_backend.h"
+#include "ipopt_solver.h"
 
 #include <filesystem>
 
 namespace sea {
 namespace backend {
+namespace solver {
+namespace ipopt {
 
 // Useful functions.
-std::string makeIpoptOptionsFromConfig(const IpoptBackendConfig& config) {
+std::string makeIpoptOptionsFromConfig(
+        const IpoptSolverConfig& config) {
     std::string options = "";
     if (config.derivativeComputation == DerivativeStrategy::FORWARD) {
         options += "Sparse true forward \n";
@@ -77,5 +81,8 @@ std::string makeIpoptOptionsFromConfig(const IpoptBackendConfig& config) {
     return options;
 }
 
+} // namespace ipopt
+} // namespace solver
 } // namespace backend
-}  // namespace sea
+} // namespace sea
+

@@ -11,7 +11,8 @@
 #include "index_map.h"
 #include "../../algorithm/state.h"
 #include "../dual_variables.h"
-#include "ipopt/ipopt_config.h"
+#include "solver/ipopt/ipopt_config.h"
+#include "solver/knitro/knitro_config.h"
 
 #if defined NDEBUG
     #define NOUNDEF
@@ -29,15 +30,6 @@ namespace sea {
 namespace backend {
 
 /**
- * TODO(@nekrald): Documentation
- */
-enum class NonlinearSolver {
-    KNITRO_SOLVER,
-    IPOPT_SOLVER
-};
-
-
-/**
  * @brief Configures Deterministic Backend.
  */
 struct DeterministicBackendConfig {
@@ -46,10 +38,10 @@ struct DeterministicBackendConfig {
     /// @brief  Manager for Input Links.
     ConstLinksManagerPtr linksManager;
 
-    /// @brief TODO(nekrald)
-    ipopt::IpoptSolverConfig ipopt_config;
-    /// @brief TODO(nekrald)
-    knitro::KnitroSolverConfig knitro_config;
+    /// @brief TODO(nekrald) documentation
+    solver::IpoptSolverConfig ipopt_config;
+    /// @brief TODO(nekrald) documentation
+    solver::KnitroSolverConfig knitro_config;
 
 
     /// @brief If true, backend tends to optimize RAM memory performance.
@@ -202,15 +194,16 @@ private:
             vector<double>* variablesPtr) const;
 
     /**
-     * @brief Supplies informatino available through decisions and actions in the trajectory prefix.
+     * @brief Supplies informatino available through decisions
+     * and actions in the trajectory prefix.
      *
-     * @param[in] timeParameters Structure with information about considered event relative time
-     * and evaluation state.
+     * @param[in] timeParameters Structure with information about
+     *      considered event relative time and evaluation state.
      * @param[in] decisionManager Decision manager with prefix decision information.
      * @param[in] currentActionManager Action manager storing prefix actions.
      * @param[out] vlowerPtr Lower bounds on the variables in the optimization problem.
      * @param[out] vupperPtr Upper bounds on the variables in the optimization problem.
-     * @param[out] variablesPtr  Initial values for the variables in the optimization problem.
+     * @param[out] variablesPtr Initial values for the variables in the optimization problem.
      */
     void setPreviouslyMadeDecisions(
             const TimeParameters& timeParameters,
@@ -226,19 +219,19 @@ private:
      * allotmentsToSelect, if the pointer is not nullptr.
      *
      * @param[in] solutionValues Vector with solution values after the optimization problem
-     * is solved.
+     *      is solved.
      * @param[out] decisionManagerToWrite Stores the decision, which is updated with new
-     * allotments s.t. the flag writeToDecision.
+     *      allotments s.t. the flag writeToDecision.
      * @param[in] writeToDecision  If true, the decision in Decision manager is updated s.t. the
-     * selected allotments. If false, not updated.
+     *      selected allotments. If false, not updated.
      * @param[out] allotmentsToSelect  If not null, filled s.t. the vector
-     * stores the information on selected allotments.
-     * @param[out] vlowerPtr Lower bounds on variables in the optimization problem.  Modified subject
-     * to the decided allotments.
-     * @param[out] vupperPtr Upper bounds on variables in the optimization problem. Modified subject
-     * to the decided allotments.
+     *      stores the information on selected allotments.
+     * @param[out] vlowerPtr Lower bounds on variables in the optimization problem.
+     *      Modified subject to the decided allotments.
+     * @param[out] vupperPtr Upper bounds on variables in the optimization problem.
+     *      Modified subject to the decided allotments.
      * @param[out] variablesPtr Feasible point in the optimization problem. Modified subject to
-     * the decided allotments.
+     *      the decided allotments.
      */
     void supplyAllotmentsFromSolution(
             const vector<double>& solutionValues,
@@ -295,11 +288,11 @@ private:
 protected:
     /// @brief Backend configuration. Provides static data structures and specifies
     /// optimization parameters and behaviors.
-    IpoptBackendConfig config;
+    DeterministicBackendConfig config;
 
-    /// @brief Manager for the Ipopt index. The index is responsible for converting
-    /// from internal Ipopt indexation format to the format to use for filling Decision.
-    IpoptIndexManagerPtr indexManager;
+    /// @brief Manager for the deterministic index. The index is responsible for converting
+    /// from model internal indexation format to the format to use for filling Decision.
+    DeterministicIndexManagerPtr indexManager;
 
     /// @brief Indicates if there is an option to initialize
     /// variables from the previous optimal point.
@@ -340,21 +333,6 @@ void updateUpper(T& value, T candidate) {
 }
 
 /**
- * @brief Logs Ipopt options into debug-level sublogger (Ipopt Backend).
- *
- * @param options Ipopt Solver options.
- */
-void logOptions(const std::string& options);
-
-/**
- * @brief Makes Ipopt options string from Ipopt configuration.
- *
- * @param config The Ipopt backend configuration.
- * @return std::string The string with Ipopt configuration.
- */
-std::string makeOptionsFromConfig(const IpoptBackendConfig& config);
-
-/**
  * @brief Logs constraints to the logger on debug-level output. The most
  * likely use-case is for IPOPT backend, but if the index map is in the
  * same format, the other backend-targeted output is supported too.
@@ -365,7 +343,8 @@ std::string makeOptionsFromConfig(const IpoptBackendConfig& config);
  * @param gupper  Upper constraint bounds.
  * @param variables The array with variable values (feasible point).
  * @param index Ipopt variable index.
- * @param backendType Type of backend to attribute the log to. The pre-set option is Ipopt backend.
+ * @param backendType Type of backend to attribute the log to.
+ *      The pre-set option is deterministic backend.
  */
 void logConstraints(
         const vector<double>& vlower,
@@ -373,8 +352,8 @@ void logConstraints(
         const vector<double>& glower,
         const vector<double>& gupper,
         const vector<double>& variables,
-        const IpoptIndexMap& index,
-        BackendType backendType = BackendType::IPOPT);
+        const DeterministicIndexMap& index,
+        BackendType backendType = BackendType::DETERMINISTIC);
 
 /**
  * @brief Logs the allotments into INFO logging stream.

@@ -5,6 +5,7 @@
  * control by dumping structures when RAM-instensive computations are ongoing.
  * @copyright (c) Smith School of Business, 2023
  * @copyright (c) Smith School of Business, 2025
+ * @copyright (c) Smith School of Business, 2026
  */
 #pragma once
 
@@ -15,7 +16,7 @@
 
 #include "common.h"
 #include "interaction/protocol.h"
-#include "backend/ipopt/index_map.h"
+#include "backend/deterministic/index_map.h"
 #include "backend/lagrangian_relaxation/index.h"
 #include "input/io_functions.h"
 
@@ -389,10 +390,12 @@ using ConstMarketManagerPtr=std::shared_ptr<const DataManager<MarketData>>;
 /// @brief Simplified type name for shared pointer to Market Data Manager.
 using MarketManagerPtr=std::shared_ptr<DataManager<MarketData>>;
 
-/// @brief Simplified type name for shared pointer to constant IpoptIndexMap Manager.
-using ConstIpoptIndexManagerPtr=std::shared_ptr<const DataManager<backend::IpoptIndexMap>>;
-/// @brief Simplified type name for shared pointer to constant IpoptIndexMap Manager.
-using IpoptIndexManagerPtr=std::shared_ptr<DataManager<backend::IpoptIndexMap>>;
+/// @brief Simplified type name for shared pointer to constant DeterministicIndexMap Manager.
+using ConstDeterministicIndexManagerPtr=std::shared_ptr<
+    const DataManager<backend::DeterministicIndexMap>>;
+/// @brief Simplified type name for shared pointer to constant DeterministicIndexMap Manager.
+using DeterministicIndexManagerPtr=std::shared_ptr<
+    DataManager<backend::DeterministicIndexMap>>;
 
 /// @brief Simplified type name for shared pointer to constant LR Index Manager.
 using ConstLRIndexManagerPtr=std::shared_ptr<

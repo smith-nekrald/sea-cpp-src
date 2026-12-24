@@ -1,11 +1,12 @@
 /**
  * @file optimization_problem.h
  * @author Aliaksandr Nekrashevich (aliaksandr.nekrashevich@queensu.ca)
- * @brief Implements OptimizationProblem, which is a way to describe the optimization objective
- * and constraints in a CppAD-friendly format.
+ * @brief Implements OptimizationProblem, which is a way to describe the
+ * optimization objective and constraints in a CppAD-friendly format.
  *
  * @copyright Smith School of Business (c) 2023
  * @copyright Smith School of Business (c) 2025
+ * @copyright Smith School of Business (c) 2026
  */
 #pragma once
 
@@ -30,9 +31,9 @@ namespace backend {
  * @brief Configures Optimization Problem.
  */
 struct OptimizationConfig {
-    /// @brief Manager for Ipopt Index, helps to convert regular indexation into the
+    /// @brief Manager for Deterministic Index, helps to convert regular indexation into the
     /// indexation for optimization problem and backwards.
-    ConstIpoptIndexManagerPtr indexManager;
+    ConstDeterministicIndexManagerPtr indexManager;
     /// @brief Manager for InputData. Dataset with static information.
     ConstInputManagerPtr inputManager;
     /// @brief Manager for InputLinks. Dataset with data structures over static information.
@@ -64,6 +65,14 @@ public:
     typedef vector<CppAD::AD<double>> ADvector;
 
 public:
+    /** TODO(@nekrald): Documentation
+     */
+    OptimizationProblem();
+
+    /** TODO(@nekrald): Documentation
+     */
+    void reconfigure(const OptimizationConfig& aConfig);
+
     /**
      * @brief Constructs a new Optimization Problem.
      *
@@ -129,7 +138,6 @@ protected:
                    vector<CppAD::AD<double>>* functionsPtr,
                    vector<CppAD::AD<double>>* shippedPtr,
                    vector<CppAD::AD<double>>* containersPtr) const;
-
     /**
      * @brief Forms capacity constraints.
      *
@@ -163,8 +171,9 @@ protected:
 private:
     /// @brief Configuration for optimization problem. Contains static
     // structures, the current Action and Decision, etc.
-    const OptimizationConfig config;
+    OptimizationConfig config;
 };
 
 } // namespace backend
 } // namespace sea
+

@@ -4,6 +4,7 @@
 // Email: aliaksandr.nekrashevich@queensu.ca
 // (c) Smith School of Business, 2023
 // (c) Smith School of Business, 2025
+// (c) Smith School of Business, 2026
 
 #include "optimization_problem.h"
 
@@ -26,7 +27,13 @@ namespace backend {
 
 using CppAD::AD;
 
+OptimizationProblem::OptimizationProblem() {}
+
 OptimizationProblem::OptimizationProblem(const OptimizationConfig& aConfig) : config(aConfig) {}
+
+void OptimizationProblem::reconfigure(const OptimizationConfig& aConfig) {
+    config = aConfig;
+}
 
 void OptimizationProblem::processPricing(const unsigned timeNow,
                                         const InputData::Event& event,

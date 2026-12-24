@@ -1,15 +1,18 @@
 /**
  * @file index_map.h
  * @author Aliaksandr Nekrashevich (aliaksandr.nekrashevich@queensu.ca)
- * @brief Implements IpoptIndexMap, a structure for indexing optimization problem and converting
- * between solution of the optimization problem and backend output. Also implements some logging
+ * @brief Implements Deterministic IndexMap, a structure
+ * for indexing optimization problem and converting
+ * between solution of the optimization problem and
+ * backend output. Also implements some logging
  * and IO-related API.
  * @copyright (c) Smith School of Business, 2023
+ * @copyright (c) Smith School of Business, 2026
  */
 #pragma once
 
 #include "../../input/input_data.h"
-#include "../../logging/logging.h"
+#include "../../logging/logging.h"  // IWYU pragma: export
 
 #include <vector>
 #include <map>
@@ -31,7 +34,7 @@ namespace backend {
  * @brief Index map is a structure to convert the original input indexation into the internal
  * indexation that suits optimization.
  */
-struct IpoptIndexMap {
+struct DeterministicIndexMap {
 
 // Indices of independent variables.
 
@@ -71,7 +74,8 @@ struct IpoptIndexMap {
     std::vector<unsigned> finalContainerConstraints;
     /// @brief Maps [group id] to the group constraint index.
     std::vector<unsigned> groupConstraints;
-    /// @brief Maps [allotment id][itinerary id] to indices for constraitns $Q_i^r \leq u_i EN_i^r$.
+    /// @brief Maps [allotment id][itinerary id] to
+    /// indices for constraitns $Q_i^r \leq u_i EN_i^r$.
     std::vector<std::vector<unsigned>> allotmentItineraryQConstraints;
 
     /// @brief Total amount of constraints. Helps for creating corresponding vectors.
@@ -86,32 +90,35 @@ struct IpoptIndexMap {
 };
 
 /**
- * @brief Creates a pre-initialized Ipopt index map. Reshapes corresponding vectors and
+ * @brief Creates a pre-initialized deterministic index map. Reshapes corresponding vectors and
  * sets default values.
  *
  * @param[in] input The InputData entity to derive the required parameters.
- * @param[out] indexMap  The IndexMap object to initialize.
+ * @param[out] indexMap  The DeterministicIndexMap object to initialize.
  * @param[in] initDescriptions If true, initialize human-readable description.
  */
-void createIndexMap(const InputData& input, IpoptIndexMap* indexMap, bool initDescriptions=false);
+void createIndexMap(
+        const InputData& input, DeterministicIndexMap* indexMap, bool initDescriptions=false);
 
 /**
- * @brief Reshapes Ipopt index map vectors to correct shapes and initializes with MAX UNSIGNED.
+ * @brief Reshapes deterministic index map vectors to correct
+ * shapes and initializes with MAX UNSIGNED.
  *
  * @param[in] input The InputData entity to derive the required parameters.
  * @param[out] indexMap The IpoptIndexMap to process.
  */
-void initIndexMapWithMaxIndex(const InputData& input, IpoptIndexMap* indexMap);
+void initIndexMapWithMaxIndex(const InputData& input, DeterministicIndexMap* indexMap);
 
 /**
- * @brief Forms indices in the IpoptIndexMap and supplies Ipopt Index Map with human-readable
- * descriptions.
+ * @brief Forms indices in the DeterministicIndexMap and supplies
+ * Deterministic Index Map with human-readable descriptions.
  *
  * @param[in] input The InputData entity to derive the required parameters.
- * @param[out] indexMap The IpoptIndexMap entity to fill.
+ * @param[out] indexMap The DeterministicIndexMap entity to fill.
  * @param[in] initDescriptions If true, initializes human-readable descriptions.
  */
-void addIpoptIndexMap(const InputData& input, IpoptIndexMap* indexMap, bool initDescriptions=false);
+void addIpoptIndexMap(
+        const InputData& input, DeterministicIndexMap* indexMap, bool initDescriptions=false);
 
 /**
  * @brief Template method to export indexMap into a human-readable form.
@@ -121,56 +128,58 @@ void addIpoptIndexMap(const InputData& input, IpoptIndexMap* indexMap, bool init
  * @param indexMap  The Ipopt Index Map entity to export.
  */
 template<typename Writer>
-void printIndexMapStatsGeneral(Writer&  out, const IpoptIndexMap& indexMap);
+void printIndexMapStatsGeneral(Writer&  out, const DeterministicIndexMap& indexMap);
 
 /**
  * @brief Prints index map into output stream.
  *
  * @param out  The output stream for writing.
- * @param indexMap  The Ipopt Index Map to export.
+ * @param indexMap  The Deterministic Index Map to export.
  */
-void printIndexMapStats(std::ostream& out, const IpoptIndexMap& indexMap);
+void printIndexMapStats(std::ostream& out, const DeterministicIndexMap& indexMap);
 
 /**
- * @brief Prints Ipopt index map into logger.
+ * @brief Prints deterministic index map into logger.
  *
  * @param logger The logger to stream into.
  * @param indexMap  The entity to stream into the logger.
  */
-void printIndexMapStats(log4cpp::CategoryStream& logger, const IpoptIndexMap& indexMap);
+void printIndexMapStats(log4cpp::CategoryStream& logger, const DeterministicIndexMap& indexMap);
 
 
 } // namespace backend
 
 /**
- * @brief  Writes IpoptIndexMap to a file.
+ * @brief  Writes deterministic IndexMap to a file.
  *
  * @param filePath The path of the export file.
  * @param indexMap  The entity to export.
  */
-void writeToFile(const std::string& filePath, const backend::IpoptIndexMap& indexMap);
+void writeToFile(
+        const std::string& filePath, const backend::DeterministicIndexMap& indexMap);
 
 /**
- * @brief  Loads IpoptIndexMap from file.
+ * @brief  Loads deterministic IndexMap from file.
  *
  * @param[in] filePath The path of the file.
  * @param[out] indexMap  The entity to load.
  */
-void loadFromFile(const std::string& filePath, backend::IpoptIndexMap* indexMap);
+void loadFromFile(
+        const std::string& filePath, backend::DeterministicIndexMap* indexMap);
 
 } // namespace sea
 
 namespace cereal {
 
 /**
- * @brief  Method to allow exporting InpoptIndexMap with cereal.
+ * @brief  Method to allow exporting deterministic IndexMap with cereal.
  *
  * @tparam Archive Type of cereal output archive.
  * @param ar The archive object.
  * @param indexMap The entity to serialize.
  */
 template<class Archive>
-void serialize(Archive& ar, sea::backend::IpoptIndexMap& indexMap) {
+void serialize(Archive& ar, sea::backend::DeterministicIndexMap& indexMap) {
     // Specify all relevant serialization fields.
     ar( indexMap.timeItineraryToDemandIndex,
         indexMap.arcToHired,
@@ -193,3 +202,4 @@ void serialize(Archive& ar, sea::backend::IpoptIndexMap& indexMap) {
 }
 
 } // namespace cereal
+

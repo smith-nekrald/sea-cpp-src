@@ -30,7 +30,6 @@ enum class ConvergenceCriterionType {
 /// @brief Enumerates Allotment Strategy types.
 enum class AllotmentStrategyType {
     BENDERS,            ///< Benders Decomposition Heuristic.
-    DET_CUT_PLANE,      ///< Deterministic Cutting Plane.
     ZERO_IPOPT,         ///< No allotments, preprocess the rest with Ipopt fluid approximation.
     ZERO_NULL,          ///< No allotments and no spot market.
     IPOPT               ///< Ipopt Fluid Approximation.
@@ -46,8 +45,7 @@ enum class SpotStrategyType {
 /// @brief Enumerates backend type.
 enum class BackendType {
     BENDERS,        ///< Benders decomposition backend.
-    IPOPT,          ///< Ipopt Fluid approximation backend.
-    DET_CUT_PLANE,  ///< Deterministic Cutting Plane backend.
+    DETERMINISTIC,  ///< Deterministic Fluid approximation backend.
     LR              ///< Lagrangian Relaxation backend.
 };
 

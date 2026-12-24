@@ -7,7 +7,7 @@ log4cpp.category.memoryLogger=DEBUG, memoryAppender
 log4cpp.category.outTestLogger=DEBUG, outTestAppender
 
 log4cpp.category.backendLogger=DEBUG, backendAppender
-log4cpp.category.backendLogger.ipoptBackendLogger=DEBUG, ipoptBackendAppender
+log4cpp.category.backendLogger.deterministicBackendLogger=DEBUG, deterministicBackendAppender
 log4cpp.category.backendLogger.lrBackendLogger=DEBUG, lrBackendAppender
 log4cpp.category.backendLogger.bendersBackendLogger=DEBUG, bendersBackendAppender
 
@@ -15,11 +15,11 @@ log4cpp.category.algorithmLogger=DEBUG, algorithmAppender
 
 log4cpp.category.algorithmLogger.strategyLogger=DEBUG, strategyAppender
 log4cpp.category.algorithmLogger.strategyLogger.bendersAllotmentStrategyLogger=DEBUG, bendersAllotmentStrategyAppender
-log4cpp.category.algorithmLogger.strategyLogger.ipoptAllotmentStrategyLogger=DEBUG, ipoptAllotmentStrategyAppender
+log4cpp.category.algorithmLogger.strategyLogger.deterministicAllotmentStrategyLogger=DEBUG, deterministicAllotmentStrategyAppender
 log4cpp.category.algorithmLogger.strategyLogger.zeroAllotmentStrategyLogger=DEBUG, zeroAllotmentStrategyAppender
 log4cpp.category.algorithmLogger.strategyLogger.nullAllotmentStrategyLogger=DEBUG, nullAllotmentStrategyAppender
 log4cpp.category.algorithmLogger.strategyLogger.hybridSpotStrategyLogger=DEBUG, hybridSpotStrategyAppender
-log4cpp.category.algorithmLogger.strategyLogger.ipoptSpotStrategyLogger=DEBUG, ipoptSpotStrategyAppender
+log4cpp.category.algorithmLogger.strategyLogger.deterministicSpotStrategyLogger=DEBUG, deterministicSpotStrategyAppender
 log4cpp.category.algorithmLogger.strategyLogger.lrSpotStrategyLogger=DEBUG, lrSpotStrategyAppender
 
 
@@ -53,11 +53,11 @@ log4cpp.appender.backendAppender.threshold=INFO
 log4cpp.appender.backendAppender.layout=PatternLayout
 log4cpp.appender.backendAppender.layout.ConversionPattern=%d [%p] %m%n 
 
-log4cpp.appender.ipoptBackendAppender=FileAppender
-log4cpp.appender.ipoptBackendAppender.fileName=ipoptBackend.log
-log4cpp.appender.ipoptBackendAppender.threshold=INFO
-log4cpp.appender.ipoptBackendAppender.layout=PatternLayout
-log4cpp.appender.ipoptBackendAppender.layout.ConversionPattern=%d [%p] %m%n 
+log4cpp.appender.deterministictBackendAppender=FileAppender
+log4cpp.appender.deterministicBackendAppender.fileName=deterministicBackend.log
+log4cpp.appender.deterministicBackendAppender.threshold=INFO
+log4cpp.appender.deterministicBackendAppender.layout=PatternLayout
+log4cpp.appender.deterministicBackendAppender.layout.ConversionPattern=%d [%p] %m%n 
 
 log4cpp.appender.lrBackendAppender=FileAppender
 log4cpp.appender.lrBackendAppender.fileName=lrBackend.log
@@ -102,11 +102,11 @@ log4cpp.appender.bendersAllotmentStrategyAppender.threshold=INFO
 log4cpp.appender.bendersAllotmentStrategyAppender.layout=PatternLayout
 log4cpp.appender.bendersAllotmentStrategyAppender.layout.ConversionPattern=%d [%p] %m%n 
 
-log4cpp.appender.ipoptAllotmentStrategyAppender=FileAppender
-log4cpp.appender.ipoptAllotmentStrategyAppender.fileName=ipoptAllotmentStrategy.log
-log4cpp.appender.ipoptAllotmentStrategyAppender.threshold=INFO
-log4cpp.appender.ipoptAllotmentStrategyAppender.layout=PatternLayout
-log4cpp.appender.ipoptAllotmentStrategyAppender.layout.ConversionPattern=%d [%p] %m%n 
+log4cpp.appender.deterministicAllotmentStrategyAppender=FileAppender
+log4cpp.appender.deterministicAllotmentStrategyAppender.fileName=deterministicAllotmentStrategy.log
+log4cpp.appender.deterministicAllotmentStrategyAppender.threshold=INFO
+log4cpp.appender.deterministictAllotmentStrategyAppender.layout=PatternLayout
+log4cpp.appender.deterministicAllotmentStrategyAppender.layout.ConversionPattern=%d [%p] %m%n 
 
 log4cpp.appender.zeroAllotmentStrategyAppender=FileAppender
 log4cpp.appender.zeroAllotmentStrategyAppender.fileName=zeroAllotmentStrategy.log
@@ -124,11 +124,11 @@ log4cpp.appender.hybridSpotStrategyAppender.threshold=INFO
 log4cpp.appender.hybridSpotStrategyAppender.layout=PatternLayout
 log4cpp.appender.hybridSpotStrategyAppender.layout.ConversionPattern=%d [%p] %m%n 
 
-log4cpp.appender.ipoptSpotStrategyAppender=FileAppender
-log4cpp.appender.ipoptSpotStrategyAppender.fileName=ipoptSpotStrategy.log
-log4cpp.appender.ipoptSpotStrategyAppender.threshold=INFO
-log4cpp.appender.ipoptSpotStrategyAppender.layout=PatternLayout
-log4cpp.appender.ipoptSpotStrategyAppender.layout.ConversionPattern=%d [%p] %m%n 
+log4cpp.appender.deterministicSpotStrategyAppender=FileAppender
+log4cpp.appender.deterministicSpotStrategyAppender.fileName=deterministicSpotStrategy.log
+log4cpp.appender.deterministicSpotStrategyAppender.threshold=INFO
+log4cpp.appender.deterministicSpotStrategyAppender.layout=PatternLayout
+log4cpp.appender.deterministicSpotStrategyAppender.layout.ConversionPattern=%d [%p] %m%n 
 
 log4cpp.appender.lrSpotStrategyAppender=FileAppender
 log4cpp.appender.lrSpotStrategyAppender.fileName=lrSpotStrategy.log

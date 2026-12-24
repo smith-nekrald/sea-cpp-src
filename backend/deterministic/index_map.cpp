@@ -1,21 +1,21 @@
-// API for IpoptIndexMap class methods and related IO.
+// API for DeterministicIndexMap class methods and related IO.
 
 // Author: Aliaksandr Nekrashevich
 // Email: aliaksandr.nekrashevich@queensu.ca
 // (c) Smith School of Business, 2023
+// (c) Smith School of Business, 2026
 #include "index_map.h"
 #include "../../common.h"
 
 #include <limits>
 #include <iostream>
-#include <map>
 #include <vector>
 
 namespace sea {
 namespace backend {
 
 
-void initIndexMapWithMaxIndex(const InputData& input, IpoptIndexMap* indexMap) {
+void initIndexMapWithMaxIndex(const InputData& input, DeterministicIndexMap* indexMap) {
     const unsigned MAX_INDEX = std::numeric_limits<unsigned>::max();
 
     // For variables.
@@ -74,14 +74,16 @@ void initIndexMapWithMaxIndex(const InputData& input, IpoptIndexMap* indexMap) {
     indexMap->constraintToDescription.clear();
 }
 
-void createIndexMap(const InputData& input, IpoptIndexMap* indexMap, bool initDescriptions) {
+void createIndexMap(
+        const InputData& input, DeterministicIndexMap* indexMap, bool initDescriptions) {
     initIndexMapWithMaxIndex(input, indexMap);
     indexMap->constraintCount++; // need to offset all constraint indices by 1
     addIpoptIndexMap(input, indexMap, initDescriptions);
     indexMap->constraintCount--;
 }
 
-void addIpoptIndexMap(const InputData& input, IpoptIndexMap* indexMap, bool initDescriptions) {
+void addDeterministicIndexMap(
+        const InputData& input, DeterministicIndexMap* indexMap, bool initDescriptions) {
 
     auto& variableToDescription = indexMap->variableToDescription;
     auto& constraintToDescription = indexMap->constraintToDescription;
@@ -93,7 +95,7 @@ void addIpoptIndexMap(const InputData& input, IpoptIndexMap* indexMap, bool init
             for (unsigned idItinerary : event.relatedItineraryIds) {
                 if (initDescriptions) {
                     variableToDescription[indexMap->variableCount] =
-                        "demand_itinerary_" + std::to_string(idItinerary) 
+                        "demand_itinerary_" + std::to_string(idItinerary)
                         + "_at_time_" + std::to_string(relativeTime);
                 }
                 indexMap->timeItineraryToDemandIndex[relativeTime][idItinerary] =
@@ -104,7 +106,7 @@ void addIpoptIndexMap(const InputData& input, IpoptIndexMap* indexMap, bool init
             unsigned idBasedArc = event.basedArc.value();
             if (initDescriptions) {
                 variableToDescription[indexMap->variableCount] =
-                    "y_a^H_for_arc_" + std::to_string(idBasedArc) 
+                    "y_a^H_for_arc_" + std::to_string(idBasedArc)
                     + "_at_time_" + std::to_string(event.relativeTime);
                 constraintToDescription[indexMap->constraintCount] =
                     "port_positive_on_cutoff_at_event_" + std::to_string(event.relativeTime);
@@ -130,14 +132,14 @@ void addIpoptIndexMap(const InputData& input, IpoptIndexMap* indexMap, bool init
     // Q_r, Z_r ## spotQNConstraints
     for (const auto& itinerary : input.itineraries) {
         if (initDescriptions) {
-            variableToDescription[indexMap->variableCount] = 
+            variableToDescription[indexMap->variableCount] =
                 "Q_r_for_itinerary_" + std::to_string(itinerary.id);
         }
         indexMap->idItineraryToQIndex[itinerary.id] = indexMap->variableCount++;
         if (initDescriptions) {
-            variableToDescription[indexMap->variableCount] = 
+            variableToDescription[indexMap->variableCount] =
                 "Z_r_for_itinerary_" + std::to_string(itinerary.id);
-            constraintToDescription[indexMap->constraintCount] = 
+            constraintToDescription[indexMap->constraintCount] =
                 "SpotQN_constraint_for_itinerary_" + std::to_string(itinerary.id);
         }
         indexMap->idItineraryToZIndex[itinerary.id] = indexMap->variableCount++;
@@ -147,7 +149,7 @@ void addIpoptIndexMap(const InputData& input, IpoptIndexMap* indexMap, bool init
     // Q_i^r, u_i
     for (const auto& allotment : input.allotments) {
         if (initDescriptions) {
-            variableToDescription[indexMap->variableCount] = 
+            variableToDescription[indexMap->variableCount] =
                 "u_i_for_allotment_" + std::to_string(allotment.id);
         }
         indexMap->allotmentToUIndex[allotment.id] = indexMap->variableCount++;
@@ -156,10 +158,10 @@ void addIpoptIndexMap(const InputData& input, IpoptIndexMap* indexMap, bool init
             unsigned idItinerary = entry.itinerary;
 
             if (initDescriptions) {
-                variableToDescription[indexMap->variableCount] = "Q^i_r_for_allotment_" 
+                variableToDescription[indexMap->variableCount] = "Q^i_r_for_allotment_"
                     + std::to_string(allotment.id) + "_itinerary_" + std::to_string(idItinerary);
             }
-            indexMap->allotmentItineraryToQIndex[allotment.id][idItinerary] = 
+            indexMap->allotmentItineraryToQIndex[allotment.id][idItinerary] =
                 indexMap->variableCount++;
         }
     }
@@ -194,7 +196,7 @@ void addIpoptIndexMap(const InputData& input, IpoptIndexMap* indexMap, bool init
     }
     indexMap->allotmentItineraryQConstraints.resize(input.itineraries.size());
     indexMap->allotmentItineraryQConstraints.shrink_to_fit();
-    for (unsigned idItinerary = 0; idItinerary < indexMap->allotmentItineraryQConstraints.size(); 
+    for (unsigned idItinerary = 0; idItinerary < indexMap->allotmentItineraryQConstraints.size();
             idItinerary++) {
         auto& allotmentQConstraints = indexMap->allotmentItineraryQConstraints[idItinerary];
         allotmentQConstraints.resize(input.allotments.size());
@@ -208,7 +210,7 @@ void addIpoptIndexMap(const InputData& input, IpoptIndexMap* indexMap, bool init
 
 
 template<typename Writer>
-void printIndexMapStatsGeneral(Writer&  out, const IpoptIndexMap& indexMap) {
+void printIndexMapStatsGeneral(Writer&  out, const DeterministicIndexMap& indexMap) {
         out << "=======================" << "\n";
         out << "IndexMap Statistics: " << "\n";
         // Statistics related to variables.
@@ -216,67 +218,67 @@ void printIndexMapStatsGeneral(Writer&  out, const IpoptIndexMap& indexMap) {
         std::pair<unsigned, unsigned> statStorage;
 
         statStorage = getUsefulIndexCount(indexMap.timeItineraryToDemandIndex);
-        out << "timeItineraryToDemandIndex: field count = " << statStorage.second 
+        out << "timeItineraryToDemandIndex: field count = " << statStorage.second
             << " useful fields(real constraints) = " << statStorage.first << "\n";
 
         statStorage = getUsefulIndexCount(indexMap.arcToHired);
-        out << "arcToHired: field count = " << statStorage.second 
+        out << "arcToHired: field count = " << statStorage.second
             << " useful fields(real constraints) = " << statStorage.first << "\n";
 
         statStorage = getUsefulIndexCount(indexMap.idItineraryToQIndex);
-        out << "idItineraryToQIndex: field count = " << statStorage.second 
+        out << "idItineraryToQIndex: field count = " << statStorage.second
             << " useful fields(real constraints) = " << statStorage.first << "\n";
 
         statStorage = getUsefulIndexCount(indexMap.idItineraryToZIndex);
-        out << "idItineraryToZIndex: field count = " << statStorage.second 
+        out << "idItineraryToZIndex: field count = " << statStorage.second
             << " useful fields(real constraints) = " << statStorage.first << "\n";
 
         statStorage = getUsefulIndexCount(indexMap.allotmentItineraryToQIndex);
-        out << "allotmentItineraryToQIndex: field count = " << statStorage.second 
+        out << "allotmentItineraryToQIndex: field count = " << statStorage.second
             << " useful fields(real constraints) = " << statStorage.first << "\n";
 
         statStorage = getUsefulIndexCount(indexMap.allotmentToUIndex);
-        out << "allotmentToUIndex: field count = " << statStorage.second 
+        out << "allotmentToUIndex: field count = " << statStorage.second
             << " useful fields(real constraints) = " << statStorage.first << "\n";
 
         statStorage = getUsefulIndexCount(indexMap.timeToSIndex);
-        out << "timeToSIndex: field count = " << statStorage.second 
+        out << "timeToSIndex: field count = " << statStorage.second
             << " useful fields(real constraints) = " << statStorage.first << "\n";
 
         // Statistics related to constraints.
         out << "constraint count = " << indexMap.constraintCount << "\n";
         statStorage = getUsefulIndexCount(indexMap.arcCapacityConstraints);
-        out << "arcCapacityConstraints : field count = " << statStorage.second 
+        out << "arcCapacityConstraints : field count = " << statStorage.second
             << " useful fields(real constraints) = " << statStorage.first << "\n";
 
         statStorage = getUsefulIndexCount(indexMap.portPositiveCutoffArcConstraints);
-        out << "portPositiveCutoffArcConstraints : field count = " << statStorage.second 
+        out << "portPositiveCutoffArcConstraints : field count = " << statStorage.second
             << " useful fields(real constraints) = " << statStorage.first << "\n";
 
         statStorage = getUsefulIndexCount(indexMap.portPositiveArrivalArcConstraints);
-        out << "portPositiveArrivalArcConstraints : field count = " << statStorage.second 
+        out << "portPositiveArrivalArcConstraints : field count = " << statStorage.second
             << " useful fields(real constraints) = " << statStorage.first << "\n";
 
         statStorage = getUsefulIndexCount(indexMap.spotQNConstraints);
-        out << "spotQNConstraints : field count = " << statStorage.second 
+        out << "spotQNConstraints : field count = " << statStorage.second
             << " useful fields(real constraints) = " << statStorage.first << "\n";
 
         statStorage = getUsefulIndexCount(indexMap.finalContainerConstraints);
-        out << "finalContainerConstraints: field count = " << statStorage.second 
+        out << "finalContainerConstraints: field count = " << statStorage.second
             << " useful fields(real constraints) = " << statStorage.first << "\n";
 
         statStorage = getUsefulIndexCount(indexMap.groupConstraints);
-        out << "groupConstraints: field count = " << statStorage.second 
+        out << "groupConstraints: field count = " << statStorage.second
             << " useful fields(real constraints) = " << statStorage.first << "\n";
         out << "memory usage now = " << getMemUsage() / (1024. * 1024) << "MB" << "\n";
         out << "=======================" << "\n";
 }
 
-void printIndexMapStats(log4cpp::CategoryStream& logger, const IpoptIndexMap& indexMap) {
+void printIndexMapStats(log4cpp::CategoryStream& logger, const DeterministicIndexMap& indexMap) {
     printIndexMapStatsGeneral(logger, indexMap);
 }
 
-void printIndexMapStats(std::ostream& out, const IpoptIndexMap& indexMap) {
+void printIndexMapStats(std::ostream& out, const DeterministicIndexMap& indexMap) {
     printIndexMapStatsGeneral(out, indexMap);
 }
 
@@ -284,7 +286,7 @@ void printIndexMapStats(std::ostream& out, const IpoptIndexMap& indexMap) {
 
 void writeToFile(
         const std::string& filePath,
-        const backend::IpoptIndexMap& indexMap) {
+        const backend::DeterministicIndexMap& indexMap) {
     std::ofstream writer(filePath, std::ios::binary);
     ::cereal::BinaryOutputArchive oa(writer);
     oa << indexMap;
@@ -292,7 +294,7 @@ void writeToFile(
 
 void loadFromFile(
         const std::string& filePath,
-        backend::IpoptIndexMap* indexMap) {
+        backend::DeterministicIndexMap* indexMap) {
     std::ifstream reader(filePath, std::ios::binary);
     ::cereal::BinaryInputArchive ia(reader);
     ia >> *indexMap;

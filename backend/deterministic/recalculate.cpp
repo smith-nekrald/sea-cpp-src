@@ -4,11 +4,13 @@
 // Email: aliaksandr.nekrashevich@queensu.ca
 // (c) Smith School of Business, 2023
 // (c) Smith School of Business, 2025
+// (c) Smith School of Business, 2026
 
 
 #include "deterministic_backend.h"
 #include "optimization_problem.h"
 #include "../lagrangian_relaxation/index.h"
+#include "solver/interface.h"
 
 #include <string>
 #include <limits>
@@ -22,7 +24,7 @@ using ArcType = InputData::Arc::Type;
 using std::size_t;
 
 
-void DeterministicBackend::formIpoptDuals(
+void DeterministicBackend::formDuals(
         const vector<double>& lambdas, DualVariables* duals) const {
     if (duals != nullptr) {
         const auto& input = config.inputManager->getConstData();
@@ -64,7 +66,7 @@ void DeterministicBackend::initializeSuppliedAllotments(
     }
 }
 
-void IpoptBackend::setPreviouslyMadeDecisions(
+void DeterministicBackend::setPreviouslyMadeDecisions(
         const TimeParameters& timeParameters,
         ConstDecisionManagerPtr decisionManager,
         ConstActionManagerPtr currentActionManager,
@@ -139,7 +141,7 @@ void IpoptBackend::setPreviouslyMadeDecisions(
     }
 }
 
-void IpoptBackend::supplyAllotmentsFromSolution(
+void DeterministicBackend::supplyAllotmentsFromSolution(
         const vector<double>& solutionValues,
         DecisionManagerPtr decisionManagerToWrite,
         bool writeToDecision,
@@ -203,54 +205,6 @@ void IpoptBackend::initVariables(const vector<double>& vlower,
     }
 }
 
-void DeterministicBackend::callIpoptSolver(
-        const TimeParameters& timeParameters,
-        const vector<double>& vlower,
-        const vector<double>& vupper,
-        const vector<double>& glower,
-        const vector<double>& gupper,
-        const OptimizationConfig& problemConfig,
-        OptimizationProblem* problemPtr,
-        vector<double>* variablesPtr) {
-    vector<double>& variables = *variablesPtr;
-    OptimizationProblem& problem = *problemPtr;
-
-    logConstraints(vlower, vupper, glower, gupper, variables, indexManager->getConstData());
-
-    std::string options = makeIpoptOptionsFromConfig(config);
-    logOptions(options);
-
-    CppAD::ipopt::solve_result<vector<double>> solution;
-    CppAD::ipopt::solve<std::vector<double>, OptimizationProblem>(
-          options, variables, vlower, vupper, glower, gupper, problem, solution
-    );
-    assert(variables.size() == solution.x.size());
-    variables = solution.x;
-
-    if (!timeParameters.allotmentsSupplied) {
-        const vector<double> solutionValues = solution.x;
-        supplyAllotmentsFromSolution(
-            solutionValues, decisionManagerToWrite, writeToDecision,
-            allotmentsToSelect, &vlower, &vupper, &variables);
-    }
-    if (config.saveVariables) {
-        canInitVariables = true;
-        lastVariables = variables;
-    }
-
-    // Export duals in case they are required, i.e. duals != nullptr.
-    formIpoptDuals(solution.lambda, duals);
-
-    if (writeToDecision) {
-        writeSolutionToDecision(timeParameters, solution.x, decisionManagerToWrite);
-    }
-
-    // If objective estimation is requested, fill the corresponding pointer.
-    if (objectiveEstimation != nullptr) {
-        *objectiveEstimation = -solution.solve_result::obj_value;
-    }
-}
-
 
 void DeterministicBackend::recalculate(
         TimeParameters timeParameters,
@@ -262,20 +216,21 @@ void DeterministicBackend::recalculate(
         DualVariables* duals) {
 
     assert(timeParameters.timeEvent < config.inputManager->getConstData().events.size());
+    solver::SolverRequest request;
 
-    vector<double> vlower, vupper, glower, gupper, variables;
-    initConstraintsLR(&glower, &gupper);
-    initBoundsLR(&vlower, &vupper);
-    initVariables(vlower, vupper, &variables);
+    initConstraintsLR(&request.glower, &request.gupper);
+    initBoundsLR(&request.vlower, &request.vupper);
+    initVariables(request.vlower, request.vupper, &request.initialization);
 
     // Initialize allotments from the values stored in the decision.
     if (timeParameters.allotmentsSupplied) {
-        initializeSuppliedAllotments(decisionManagerToWrite, &vlower, &vupper, &variables);
+        initializeSuppliedAllotments(
+            decisionManagerToWrite, &request.vlower, &request.vupper, &request.initialization);
     }
 
     // Supply the historic information and previously made decisions for the trajectory prefix.
     setPreviouslyMadeDecisions(timeParameters, decisionManagerToWrite, currentActionManager,
-            &vlower, &vupper, &variables);
+            &request.vlower, &request.vupper, &request.initialization);
 
     // Creating problem and calling IPOPT.
     OptimizationConfig problemConfig;
@@ -288,11 +243,39 @@ void DeterministicBackend::recalculate(
     problemConfig.utilizationRatio = utilizationRatio;
     OptimizationProblem problem(problemConfig);
 
-    // TODO(@nekrald): Complete function
-    if (solver type is Ipopt) {
-        call Ipopt function
-    } else {
-        call Knitro function
+    logConstraints(
+        request.vlower, request.vupper,
+        request.glower, request.gupper,
+        request.initialization, indexManager->getConstData());
+
+    solver::SolverResponse response;
+
+    // TODO(@nekrald): Logic for solver building.
+    std::unique_ptr<DeterministicSolver> solver = build_solver();
+    response = solver.solve(request);
+
+    request.initialization = response.solutions;
+
+    if (!timeParameters.allotmentsSupplied) {
+        supplyAllotmentsFromSolution(
+            response.solutions, decisionManagerToWrite, writeToDecision,
+            allotmentsToSelect, &request.vlower, &request.vupper, &request.initialization);
+    }
+    if (config.saveVariables) {
+        canInitVariables = true;
+        lastVariables = response.solutions;
+    }
+
+    // Export duals in case they are required, i.e. duals != nullptr.
+    formtDuals(response.lagrangians, duals);
+
+    if (writeToDecision) {
+        writeSolutionToDecision(timeParameters, response.solutions, decisionManagerToWrite);
+    }
+
+    // If objective estimation is requested, fill the corresponding pointer.
+    if (objectiveEstimation != nullptr) {
+        *objectiveEstimation = response.objectiveValue;
     }
 }
 

@@ -4,6 +4,7 @@
 // Email: aliaksandr.nekrashevich@queensu.ca
 // (c) Smith School of Business, 2023
 // (c) Smith School of Business, 2025
+// (c) Smith School of Business, 2026
 
 #include "logging.h"
 
@@ -52,9 +53,9 @@ log4cpp::Category& getOutTestLogger() {
             std::string("outTestLogger"));
 }
 log4cpp::Category& getAllotmentStrategyLogger(const sea::AllotmentStrategyType& type) {
-    if (type == sea::AllotmentStrategyType::IPOPT) {
+    if (type == sea::AllotmentStrategyType::DETERMINISTIC) {
         return log4cpp::Category::getInstance(std::string(
-            "algorithmLogger.strategyLogger.ipoptAllotmentStrategyLogger"));
+            "algorithmLogger.strategyLogger.deterministicAllotmentStrategyLogger"));
     } else if (type == sea::AllotmentStrategyType::BENDERS) {
         return log4cpp::Category::getInstance(std::string(
             "algorithmLogger.strategyLogger.bendersAllotmentStrategyLogger"));
@@ -70,9 +71,9 @@ log4cpp::Category& getAllotmentStrategyLogger(const sea::AllotmentStrategyType& 
 }
 
 log4cpp::Category& getSpotStrategyLogger(const sea::SpotStrategyType& type) {
-    if (type == sea::SpotStrategyType::IPOPT) {
+    if (type == sea::SpotStrategyType::DETERMINISTIC) {
         return log4cpp::Category::getInstance(std::string(
-            "algorithmLogger.strategyLogger.ipoptSpotStrategyLogger"));
+            "algorithmLogger.strategyLogger.deterministicSpotStrategyLogger"));
     } else if (type == sea::SpotStrategyType::LR) {
         return log4cpp::Category::getInstance(std::string(
             "algorithmLogger.strategyLogger.lrSpotStrategyLogger"));
@@ -88,9 +89,9 @@ log4cpp::Category& getBackendSubLogger(const sea::BackendType& type) {
     if (type == sea::BackendType::LR) {
         return log4cpp::Category::getInstance(std::string(
             "backendLogger.lrBackendLogger"));
-    } else if (type == sea::BackendType::IPOPT) {
+    } else if (type == sea::BackendType::DETERMINISTIC) {
         return log4cpp::Category::getInstance(std::string(
-            "backendLogger.ipoptBackendLogger"));
+            "backendLogger.deterministicBackendLogger"));
     } else if (type == sea::BackendType::BENDERS) {
         return log4cpp::Category::getInstance(std::string(
             "backendLogger.bendersBackendLogger"));

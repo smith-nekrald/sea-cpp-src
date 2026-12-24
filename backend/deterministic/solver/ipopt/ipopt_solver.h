@@ -1,6 +1,14 @@
+/**
+ * TODO(@nekrald): Documentation
+ */
+
+
+#pragma once
+#include "../interface.h"
 
 namespace sea {
 namespace backend {
+namespace solver {
 namespace ipopt {
 
 /**
@@ -49,10 +57,44 @@ struct IpoptSolverConfig {
     /// @brief Level of verbose output while running Ipopt solver to CLI.
     int printLevel = 5;
 
-
+    /// TODO(nekrald): Documentation
+    std::string path_prefix;
 };
 
 
+/**
+ * TODO(@nekrald): Documentation
+ */
+class IpoptSolver: public DeterministicSolver {
+public:
+    IpoptSolver(const IpoptSolverConfig& aConfig)
+        : DeterministicSolver(NonlinearSolver::IPOPT_SOLVER)
+        , config(aConfig)
+    {};
+    virtual SolverResponse solve(const SolverRequest& request) override final;
+    virtual ~IpoptSolver() {};
+private:
+    const IpoptSolverConfig& config;
+};
+
+/**
+ * @brief Logs Ipopt options into debug-level sublogger (Ipopt Backend).
+ *
+ * @param options Ipopt Solver options.
+ */
+void logIpoptOptions(const std::string& options);
+/**
+ * @brief Makes Ipopt options string from Ipopt configuration.
+ *
+ * @param config The Ipopt backend configuration.
+ * @return std::string The string with Ipopt configuration.
+ *
+ */
+std::string makeIpoptOptionsFromConfig(const IpoptSolverConfig& config);
+
+
+
 } // namespace ipopt
+} // namespace solver
 } // namespace backend
 } // namespace sea
