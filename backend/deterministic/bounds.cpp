@@ -1,9 +1,10 @@
-// API computing variable and constraint bounds for fluid approximation optimization via Ipopt.
+// API computing variable and constraint bounds for fluid approximation optimizaion.
 
 // Author: Aliaksandr Nekrashevich
 // Email: aliaksandr.nekrashevich@queensu.ca
 // (c) Smith School of Business, 2023
 // (c) Smith School of Business, 2025
+// (c) Smith School of Business, 2026
 
 #include "deterministic_backend.h"
 #include "../lagrangian_relaxation/index.h"

@@ -6,7 +6,6 @@
 #include "../optimization_problem.h"
 
 #include <vector>
-#include <string>
 
 namespace sea {
 namespace backend {
@@ -50,7 +49,7 @@ struct SolverResponse {
  */
 class DeterministicSolver {
 public:
-    DeterministicSolver(const NonlinearSolver& typeId) : solverType(typeId) {} ;
+    DeterministicSolver(const NonlinearSolver& solverTypeId) : solverType(solverTypeId) {} ;
     virtual SolverResponse solve(const SolverRequest& request) = 0;
     virtual ~DeterministicSolver() {};
 protected:
@@ -60,3 +59,4 @@ protected:
 } // namespace solver
 } // namespace backend
 } // namespace sea
+

@@ -1,12 +1,17 @@
-// Implementation for public IpoptBackend methods.
+// Implementation for public DeterministicBackend methods.
 
 // Author: Aliaksandr Nekrashevich
 // Email: aliaksandr.nekrashevich@queensu.ca
 // (c) Smith School of Business, 2023
 // (c) Smith School of Business, 2025
+// (c) Smith School of Business, 2026
 
 #include "deterministic_backend.h"
 #include "../lagrangian_relaxation/index.h"
+#include "solver/interface.h"
+#include "solver/ipopt/ipopt_solver.h"
+#include "solver/knitro/knitro_solver.h"
+
 
 #include <string>
 #include <memory>
@@ -22,7 +27,7 @@ DeterministicBackend::DeterministicBackend(
         const DeterministicBackendConfig& aConfig) : config (aConfig) {
     std::string filePath = "deterministic_index_map_" + makeUniqueFileName();
     ManagerConfig indexMapConfig = {config.needMemory, filePath, true};
-    indexManager = std::make_shared<DataManager<IpoptIndexMap>>(indexMapConfig);
+    indexManager = std::make_shared<DataManager<DeterministicIndexMap>>(indexMapConfig);
     createIndexMap(config.inputManager->getConstData(),
             indexManager->get(), config.needDescriptionsInIndex);
     logIndexMapStats();
@@ -30,6 +35,11 @@ DeterministicBackend::DeterministicBackend(
     lastVariables.clear();
     ignoreSpot = false;
     utilizationRatio = config.defaultUtilizationRatio;
+    if (config.solver_type == solver::NonlinearSolver::IPOPT_SOLVER) {
+        solver = std::make_unique<solver::ipopt::IpoptSolver>(config.ipopt_config);
+    } else if (config.solver_type == solver::NonlinearSolver::KNITRO_SOLVER) {
+        solver = std::make_unique<solver::knitro::KnitroSolver>(config.knitro_config);
+    }
 }
 
 void DeterministicBackend::moveDecisionToTime(
@@ -51,7 +61,7 @@ vector<bool> DeterministicBackend::provideAllotments(double* objectiveEstimation
     timeParameters.timeEvent = 0;
     vector<bool> answer;
     recalculate(timeParameters, nullptr, nullptr, false, &answer, objectiveEstimation);
-    logSelectedAllotments(answer, BackendType::IPOPT);
+    logSelectedAllotments(answer, BackendType::DETERMINISTIC);
     return answer;
 }
 

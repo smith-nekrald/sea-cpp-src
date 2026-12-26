@@ -6,6 +6,7 @@
 // (c) Smith School of Business, 2026
 
 #include "ipopt_solver.h"
+#include "../../../../logging/logging.h"
 
 #include <filesystem>
 
@@ -80,6 +81,13 @@ std::string makeIpoptOptionsFromConfig(
     //
     return options;
 }
+
+void logIpoptOptions(const std::string& options) {
+   logging::getBackendSubLogger(sea::BackendType::DETERMINISTIC).debug(
+           "Ipopt Options: \n" + options);
+}
+
+
 
 } // namespace ipopt
 } // namespace solver

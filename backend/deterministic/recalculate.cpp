@@ -176,11 +176,11 @@ void DeterministicBackend::supplyAllotmentsFromSolution(
 
     if (allotmentsToSelect != nullptr) {
         *allotmentsToSelect = acceptedAllotments;
-        logSelectedAllotments(acceptedAllotments, BackendType::IPOPT);
+        logSelectedAllotments(acceptedAllotments, BackendType::DETERMINISTIC);
     }
 }
 
-void IpoptBackend::initVariables(const vector<double>& vlower,
+void DeterministicBackend::initVariables(const vector<double>& vlower,
         const vector<double>& vupper,
         vector<double>* variablesPtr) const {
 
@@ -232,7 +232,7 @@ void DeterministicBackend::recalculate(
     setPreviouslyMadeDecisions(timeParameters, decisionManagerToWrite, currentActionManager,
             &request.vlower, &request.vupper, &request.initialization);
 
-    // Creating problem and calling IPOPT.
+    // Creating problem and calling solver.
     OptimizationConfig problemConfig;
     problemConfig.indexManager = indexManager;
     problemConfig.inputManager = config.inputManager;
@@ -248,11 +248,7 @@ void DeterministicBackend::recalculate(
         request.glower, request.gupper,
         request.initialization, indexManager->getConstData());
 
-    solver::SolverResponse response;
-
-    // TODO(@nekrald): Logic for solver building.
-    std::unique_ptr<DeterministicSolver> solver = build_solver();
-    response = solver.solve(request);
+    solver::SolverResponse response = solver->solve(request);
 
     request.initialization = response.solutions;
 
@@ -267,7 +263,7 @@ void DeterministicBackend::recalculate(
     }
 
     // Export duals in case they are required, i.e. duals != nullptr.
-    formtDuals(response.lagrangians, duals);
+    formDuals(response.lagrangians, duals);
 
     if (writeToDecision) {
         writeSolutionToDecision(timeParameters, response.solutions, decisionManagerToWrite);

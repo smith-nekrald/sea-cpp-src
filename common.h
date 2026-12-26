@@ -6,7 +6,7 @@
  */
 #pragma once
 
-#include "input/input_data.h"
+#include "input/input_data.h" // IWYU pragma: export
 
 #include <memory>
 #include <vector>

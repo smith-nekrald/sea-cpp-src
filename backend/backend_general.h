@@ -9,7 +9,7 @@
 #pragma once
 
 #include "benders/benders_allotment_backend.h"
-#include "ipopt/ipopt_backend.h"
+#include "deterministic/deterministic_backend.h"
 #include "lagrangian_relaxation/lagrangian_relaxation_backend.h"
 
 #include <memory>
@@ -21,8 +21,8 @@ namespace sea {
  * are filled.
  */
 struct BackendHolder {
-    /// @brief Pointer to IpoptBackend.
-    std::shared_ptr<backend::IpoptBackend> ipoptBackend = nullptr;
+    /// @brief Pointer to deterministic backend.
+    std::shared_ptr<backend::DeterministicBackend> deterministicBackend = nullptr;
     /// @brief Pointer to LR Backend.
     std::shared_ptr<backend::LagrangianRelaxationBackend> lrBackend = nullptr;
     /// @brief Pointer to Benders allotment backend.
@@ -35,7 +35,7 @@ struct BackendHolder {
  * @param[out] backends The Holder to process.
  */
 inline void unsetBackends(BackendHolder& backends) {
-    backends.ipoptBackend = nullptr;
+    backends.deterministicBackend = nullptr;
     backends.lrBackend = nullptr;
     backends.bendersBackend = nullptr;
 }
@@ -75,8 +75,8 @@ inline void initBackend(std::shared_ptr<Backend>& backend_ptr,
  * @brief Holder with Backend Configurations. Typically, only relevant configs get initialized.
  */
 struct BackendConfigHolder {
-    /// @brief Ipopt Backend Configuration.
-    backend::IpoptBackendConfig ipoptConfig;
+    /// @brief Deterministic Backend Configuration.
+    backend::DeterministicBackendConfig deterministicConfig;
     /// @brief Configuration for LR Backend.
     backend::LagrangianRelaxationBackendConfig lrConfig;
     /// @brief Configuration for Benders Backend.

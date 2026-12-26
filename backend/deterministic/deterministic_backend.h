@@ -1,9 +1,10 @@
 /**
- * @file ipopt_backend.h
+ * @file deterministic_backend.h
  * @author Aliaksandr Nekrashevich (aliaksandr.nekrashevich@queensu.ca)
- * @brief Describes IpoptBackend entity and corresponding API.
+ * @brief Describes DeterministicBackend entity and corresponding API.
  * @copyright (c) Smith School of Business, 2023
  * @copyright (c) Smith School of Business, 2025
+ * @copyright (c) Smith School of Business, 2026
  */
 #pragma once
 
@@ -11,8 +12,11 @@
 #include "index_map.h"
 #include "../../algorithm/state.h"
 #include "../dual_variables.h"
-#include "solver/ipopt/ipopt_config.h"
-#include "solver/knitro/knitro_config.h"
+#include "solver/interface.h"
+#include "solver/ipopt/ipopt_solver.h"
+#include "solver/knitro/knitro_solver.h"
+
+#include <memory>
 
 #if defined NDEBUG
     #define NOUNDEF
@@ -38,19 +42,19 @@ struct DeterministicBackendConfig {
     /// @brief  Manager for Input Links.
     ConstLinksManagerPtr linksManager;
 
-    /// @brief TODO(nekrald) documentation
-    solver::IpoptSolverConfig ipopt_config;
-    /// @brief TODO(nekrald) documentation
-    solver::KnitroSolverConfig knitro_config;
+
+    /// @brief TODO(@nekrald) documentation
+    solver::NonlinearSolver solver_type;
+    /// @brief TODO(@nekrald) documentation
+    solver::ipopt::IpoptSolverConfig ipopt_config;
+    /// @brief TODO(@nekrald) documentation
+    solver::knitro::KnitroSolverConfig knitro_config;
 
 
     /// @brief If true, backend tends to optimize RAM memory performance.
     bool needMemory = false;
     /// @brief If true, index contains human-readable descriptions. Helps for debugging.
     bool needDescriptionsInIndex = false;
-
-    /// @brief Path prefix for saving Ipopt solver logs.
-    std::string path_prefix = "";
 
     /// @brief If true, saves last feasible point, which allows to warm-start later.
     bool saveVariables = true;
@@ -60,29 +64,30 @@ struct DeterministicBackendConfig {
 };
 
 /**
- * @brief Entity for performing all operations for fluid approximation when optimized with Ipopt.
+ * @brief Entity for performing all operations for deterministic approximation.
  */
 class DeterministicBackend {
 public:
     /**
-     * @brief Constructs a new IpoptBackend object.
+     * @brief Constructs a new DeterministicBackend object.
      *
      * @param config Backend Configuration.
      */
     DeterministicBackend(const DeterministicBackendConfig& config);
     /**
      * @brief Updates inner state and variables assuming that the decision is valid for a prefix
-     * until specified time in timeParameters.
+     *      until specified time in timeParameters.
      *
      * @param[in] timeParameters Specifies the state of interaction. Tracks event time and the
-     * stage of interaction protocol.
+     *      stage of interaction protocol.
      * @param[out] decision The Manager with Decision entity. Place to write the decisions,
-     * and place to look for decisions that are already made.
+     *      and place to look for decisions that are already made.
      * @param[in] action The Manager with Action entity. Allows to recover response of environment.
-     * @param[out] objectiveEstimation Place to write estimated objective. Estimation is written
-     * if the pointer is not nullptr. Objective estimation is how Ipopt solver computed objective.
+     * @param[out] objectiveEstimation Place to write estimated objective.
+     *      Estimation is written if the pointer is not nullptr. Objective
+     *      estimation is how deterministic solver computed objective.
      * @param[out] duals Place to write dual variables. Duals are written if the pointer is not
-     * nullptr. Helps to create starting point for methods based on Lagrangian Relaxation.
+     *      nullptr. Helps to create starting point for methods based on Lagrangian Relaxation.
      */
     void moveDecisionToTime(
             TimeParameters timeParameters,
@@ -164,7 +169,7 @@ protected:
      * to get written in the decision. Sometimes only duals are needed, and decision is not
      * supposed to get modified.
      * @param[out] allotmentsToSelect If not nullptr, fills with the selected allotments.
-     * @param[out] objectiveEstimation If not nullptr, fills with the Ipopt optimization
+     * @param[out] objectiveEstimation If not nullptr, fills with the deterministic optimization
      * problem value.
      * @param[out] duals If not nullptr, fills the duals structure with corresponding dual
      * variables in the optimization program.
@@ -243,9 +248,9 @@ private:
             vector<double>* variablesPtr) const;
 
     /**
-     * @brief Retrieves dual variables from Ipopt solution.
+     * @brief Retrieves dual variables from deterministic solution.
      *
-     * @param[in] lambdas The dual variables obtained while solving Ipopt problem.
+     * @param[in] lambdas The dual variables obtained while solving deterministic problem.
      * @param[out] duals  The structure to output the dual variables. Writing only happens if
      * duals != nullptr.
      */
@@ -257,7 +262,7 @@ private:
      *
      * @param[in] timeParameters The structure with information about the relative times of events
      * and evaluation status.
-     * @param[in] solutionValues Solution provided by Ipopt optimization.
+     * @param[in] solutionValues Solution provided by deterministic optimization.
      * @param[out] decisionManagerToWrite Manager with a Decision entity to fill.
      */
     void writeSolutionToDecision(
@@ -306,6 +311,9 @@ protected:
 
     /// @brief Capacity utilization ratio. Sometimes helps for performance tuning.
     double utilizationRatio;
+
+    /// TODO(@nekrald): Documentation
+    std::unique_ptr<solver::DeterministicSolver> solver;
 };
 
 /**
@@ -334,7 +342,7 @@ void updateUpper(T& value, T candidate) {
 
 /**
  * @brief Logs constraints to the logger on debug-level output. The most
- * likely use-case is for IPOPT backend, but if the index map is in the
+ * likely use-case is for deterministic backend, but if the index map is in the
  * same format, the other backend-targeted output is supported too.
  *
  * @param vlower Lower variable bounds.
@@ -342,7 +350,7 @@ void updateUpper(T& value, T candidate) {
  * @param glower  Lower constraint bounds.
  * @param gupper  Upper constraint bounds.
  * @param variables The array with variable values (feasible point).
- * @param index Ipopt variable index.
+ * @param index Deterministict variable index.
  * @param backendType Type of backend to attribute the log to.
  *      The pre-set option is deterministic backend.
  */

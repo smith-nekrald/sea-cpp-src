@@ -105,7 +105,7 @@ void createIndexMap(
  * shapes and initializes with MAX UNSIGNED.
  *
  * @param[in] input The InputData entity to derive the required parameters.
- * @param[out] indexMap The IpoptIndexMap to process.
+ * @param[out] indexMap The DeterministicIndexMap to process.
  */
 void initIndexMapWithMaxIndex(const InputData& input, DeterministicIndexMap* indexMap);
 
@@ -117,7 +117,7 @@ void initIndexMapWithMaxIndex(const InputData& input, DeterministicIndexMap* ind
  * @param[out] indexMap The DeterministicIndexMap entity to fill.
  * @param[in] initDescriptions If true, initializes human-readable descriptions.
  */
-void addIpoptIndexMap(
+void addDeterministicIndexMap(
         const InputData& input, DeterministicIndexMap* indexMap, bool initDescriptions=false);
 
 /**
@@ -125,7 +125,7 @@ void addIpoptIndexMap(
  *
  * @tparam Writer  The type of the out object. Potentially ifstream, ofstream or logger.
  * @param out The stream object to write.
- * @param indexMap  The Ipopt Index Map entity to export.
+ * @param indexMap  The Deterministic Index Map entity to export.
  */
 template<typename Writer>
 void printIndexMapStatsGeneral(Writer&  out, const DeterministicIndexMap& indexMap);

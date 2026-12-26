@@ -57,7 +57,7 @@ struct IpoptSolverConfig {
     /// @brief Level of verbose output while running Ipopt solver to CLI.
     int printLevel = 5;
 
-    /// TODO(nekrald): Documentation
+    /// @brief Path prefix for saving Ipopt solver logs.
     std::string path_prefix;
 };
 

@@ -4,8 +4,9 @@
 // Email: aliaksandr.nekrashevich@queensu.ca
 // (c) Smith School of Business, 2023
 // (c) Smith School of Business, 2025
+// (c) Smith School of Business, 2026
 
-#include "ipopt_backend.h"
+#include "deterministic_backend.h"
 #include "../lagrangian_relaxation/index.h"
 #include "../../logging/logging.h"
 
@@ -20,17 +21,13 @@ using std::size_t;
 
 // Logging Functions
 
-void logOptions(const std::string& options) {
-   logging::getBackendSubLogger(sea::BackendType::IPOPT).debug("Ipopt Options: " + options);
-}
-
 void logConstraints(
         const vector<double>& vlower,
         const vector<double>& vupper,
         const vector<double>& glower,
         const vector<double>& gupper,
         const vector<double>& variables,
-        const IpoptIndexMap& index,
+        const DeterministicIndexMap& index,
         BackendType backendType) {
     assert(index.variableCount == vlower.size() &&
             index.variableCount == vupper.size() &&
@@ -80,10 +77,10 @@ void logSelectedAllotments(const vector<bool>& acceptedAllotments, BackendType b
     }
 }
 
-void IpoptBackend::logIndexMapStats() const {
-    auto ipoptLogger = logging::getBackendSubLogger(BackendType::IPOPT)
+void DeterministicBackend::logIndexMapStats() const {
+    auto deterministicLogger = logging::getBackendSubLogger(BackendType::DETERMINISTIC)
         << log4cpp::Priority::DEBUG;
-    printIndexMapStats(ipoptLogger, indexManager->getConstData());
+    printIndexMapStats(deterministicLogger, indexManager->getConstData());
 }
 
 } // namespace backend

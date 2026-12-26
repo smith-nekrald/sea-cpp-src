@@ -78,7 +78,7 @@ void createIndexMap(
         const InputData& input, DeterministicIndexMap* indexMap, bool initDescriptions) {
     initIndexMapWithMaxIndex(input, indexMap);
     indexMap->constraintCount++; // need to offset all constraint indices by 1
-    addIpoptIndexMap(input, indexMap, initDescriptions);
+    addDeterministicIndexMap(input, indexMap, initDescriptions);
     indexMap->constraintCount--;
 }
 
