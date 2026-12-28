@@ -35,10 +35,10 @@ DeterministicBackend::DeterministicBackend(
     lastVariables.clear();
     ignoreSpot = false;
     utilizationRatio = config.defaultUtilizationRatio;
-    if (config.solver_type == solver::NonlinearSolver::IPOPT_SOLVER) {
-        solver = std::make_unique<solver::ipopt::IpoptSolver>(config.ipopt_config);
-    } else if (config.solver_type == solver::NonlinearSolver::KNITRO_SOLVER) {
-        solver = std::make_unique<solver::knitro::KnitroSolver>(config.knitro_config);
+    if (config.solverType == solver::NonlinearSolver::IPOPT_SOLVER) {
+        solver = std::make_unique<solver::ipopt::IpoptSolver>(config.ipoptConfig);
+    } else if (config.solverType == solver::NonlinearSolver::KNITRO_SOLVER) {
+        solver = std::make_unique<solver::knitro::KnitroSolver>(config.knitroConfig);
     }
 }
 

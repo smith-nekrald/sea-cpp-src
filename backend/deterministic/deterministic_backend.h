@@ -44,11 +44,11 @@ struct DeterministicBackendConfig {
 
 
     /// @brief TODO(@nekrald) documentation
-    solver::NonlinearSolver solver_type;
+    solver::NonlinearSolver solverType;
     /// @brief TODO(@nekrald) documentation
-    solver::ipopt::IpoptSolverConfig ipopt_config;
+    solver::ipopt::IpoptSolverConfig ipoptConfig;
     /// @brief TODO(@nekrald) documentation
-    solver::knitro::KnitroSolverConfig knitro_config;
+    solver::knitro::KnitroSolverConfig knitroConfig;
 
 
     /// @brief If true, backend tends to optimize RAM memory performance.
