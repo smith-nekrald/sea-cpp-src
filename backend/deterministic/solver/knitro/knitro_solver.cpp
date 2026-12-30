@@ -30,11 +30,11 @@ struct KnitroProblem {
     vector<KNINT> jacobianRows; // constraints
     vector<KNINT> jacobianColumns; // variables
 
-    sparse_rc<vector<size_t>> hessianPattern;
-    sparse_rcv<vector<size_t>, vector<double>> hessianElements;
+    sparse_rc<vector<size_t>> hessianPattern; // symmetric matrix
+    sparse_rcv<vector<size_t>, vector<double>> hessianElements; //upper triangle
     sparse_hes_work hessianWork;
-    vector<KNINT> hessianRows;
-    vector<KNINT> hessianColumns;
+    vector<KNINT> hessianRows; // row <= column
+    vector<KNINT> hessianColumns; // row <= column
 };
 
 
@@ -53,7 +53,8 @@ void fillSparseJacobianPositions(KnitroProblem* knitroProblemPtr) {
     knitroProblem.functional.for_jac_sparsity(
             identity, transpose, dependency, internalBoolean, jacobian);
 
-    vector<size_t> rows, columns;
+    vector<size_t> rows;
+    vector<size_t> columns;
     for (unsigned idxEntry = 0; idxEntry < jacobian.nnz(); ++idxEntry) {
         unsigned idxRow = jacobian.row()[idxEntry];
         unsigned idxColumn = jacobian.col()[idxEntry];
@@ -81,6 +82,33 @@ void fillSparseJacobianPositions(KnitroProblem* knitroProblemPtr) {
 }
 
 
+void fillSparseHessianPositions(KnitroProblem* knitroProblemPtr) {
+    auto& knitroProblem = *knitroProblemPtr;
+    vector<bool> domainSelection(knitroProblem.nVariables);
+    vector<bool> rangeSelection(knitroProblem.mConstraints);
+    bool packedBoolean = false;
+    knitroProblem.functional.for_hes_sparsity(
+            domainSelection, rangeSelection,
+            packedBoolean, knitroProblem.hessianPattern);
+    // Upper triangle for KNITRO
+    for (unsigned idxEntry = 0; idxEntry < knitroProblem.hessianPattern.nnz(); ++idxEntry) {
+        unsigned rowIdx = knitroProblem.hessianPattern.row()[idxEntry];
+        unsigned columnIdx = knitroProblem.hessianPattern.col()[idxEntry];
+        if (rowIdx <= columnIdx) {
+            knitroProblem.hessianRows.push_back(static_cast<KNINT>(rowIdx));
+            knitroProblem.hessianColumns.push_back(static_cast<KNINT>(columnIdx));
+        }
+    }
+    sparse_rc<vector<size_t>> upperPattern;
+    for (unsigned idxPosition = 0; idxPosition < knitroProblem.hessianRows.size(); ++idxPosition) {
+        upperPattern.set(idxPosition,
+                knitroProblem.hessianRows[idxPosition],
+                knitroProblem.hessianColumns[idxPosition]);
+    }
+    knitroProblem.hessianElements = sparse_rcv<vector<size_t>, vector<double>>(upperPattern);
+}
+
+
 int callbackFunctionsEvaluation(
         [[maybe_unused]] KN_context_ptr knitroContextPtr,
         [[maybe_unused]] CB_context_ptr callbackContextPtr,
@@ -96,6 +124,60 @@ int callbackFunctionsEvaluation(
     }
     return 0;
 }
+
+
+int callbackGradientEvaluation(
+        [[maybe_unused]] KN_context_ptr knitroContextPtr,
+        [[maybe_unused]] CB_context_ptr callbackContextPtr,
+        KN_eval_request_ptr const requestPtr,
+        KN_eval_result_ptr const responsePtr,
+        void* const knitroProblemVoidPtr) {
+    KnitroProblem& knitroProblem = *static_cast<KnitroProblem*>(knitroProblemVoidPtr);
+    vector<double> point(requestPtr->x, requestPtr->x + knitroProblem.nVariables);
+    vector<double> functionWeights(1 + knitroProblem.mConstraints, 0.0);
+    functionWeights[0] = 1.0;
+    knitroProblem.functional.Forward(0, point);
+    vector<double> objectiveGradient
+        = knitroProblem.functional.Reverse(1, functionWeights);
+    for (unsigned idx = 0; idx < knitroProblem.nVariables; ++idx) {
+        responsePtr->objGrad[idx] = objectiveGradient[idx];
+    }
+    knitroProblem.functional.sparse_jac_for(1, point,
+            knitroProblem.jacobianElements,
+            knitroProblem.jacobianPattern,
+            "cppad", knitroProblem.jacobianWork);
+    for (unsigned idx = 0; idx < knitroProblem.jacobianElements.nnz(); ++idx) {
+        responsePtr->jac[idx] = knitroProblem.jacobianElements.val()[idx];
+    }
+    return 0;
+}
+
+
+int callbackHessianEvaluation(
+        [[maybe_unused]] KN_context_ptr knitroContextPtr,
+        [[maybe_unused]] CB_context_ptr callbackContextPtr,
+        KN_eval_request_ptr const requestPtr,
+        KN_eval_result_ptr const responsePtr,
+        void* const knitroProblemVoidPtr) {
+    KnitroProblem& knitroProblem = *static_cast<KnitroProblem*>(knitroProblemVoidPtr);
+    vector<double> point(requestPtr->x, requestPtr->x + knitroProblem.nVariables);
+    vector<double> weights(1 + knitroProblem.mConstraints, 0.0);
+    for (unsigned idx = 0; idx < knitroProblem.mConstraints; ++idx) {
+        weights[idx + 1] = requestPtr->lambda[idx];
+    }
+    if (requestPtr->type != KN_RC_EVALH_NO_F) {
+        weights[0] = requestPtr->sigma[0];
+    }
+    knitroProblem.functional.sparse_hes(
+            point, weights,
+            knitroProblem.hessianElements, knitroProblem.hessianPattern,
+            "cppad.symmetric", knitroProblem.hessianWork);
+    for (unsigned idxPlace = 0; idxPlace < knitroProblem.hessianElements.nnz(); ++idxPlace) {
+        responsePtr->hess[idxPlace] = knitroProblem.hessianElements.val()[idxPlace];
+    }
+    return 0;
+}
+
 
 SolverResponse KnitroSolver::solve(const SolverRequest& request) {
     KnitroProblem knitroProblem;
@@ -113,9 +195,8 @@ SolverResponse KnitroSolver::solve(const SolverRequest& request) {
     deterministicModel(adFunctions, adVariables);
     knitroProblem.functional.Dependent(adVariables, adFunctions);
 
-    // TODO: find_jacobian_positions
-    // TODO: find_hessian_positions
-    //
+    fillSparseJacobianPositions(&knitroProblem);
+    fillSparseHessianPositions(&knitroProblem);
 
     KN_context_ptr knitroContextPtr = nullptr;
     KN_new(&knitroContextPtr);
@@ -127,8 +208,39 @@ SolverResponse KnitroSolver::solve(const SolverRequest& request) {
     KN_set_con_lobnds_all(knitroContextPtr, request.glower.data());
     KN_set_con_upbnds_all(knitroContextPtr, request.gupper.data());
 
-    CB_context_ptr callbackContext = nullptr;
-    KN_add_eval_callback_all(knitroContextPtr, callbackFunctionsEvaluation, &callbackContext);
+    CB_context_ptr callbackContextPtr = nullptr;
+    KN_add_eval_callback_all(knitroContextPtr, callbackFunctionsEvaluation, &callbackContextPtr);
+    KN_set_cb_user_params(knitroContextPtr, callbackContextPtr, &knitroProblem);
+
+    KNINT nonzerosInObjective = KN_DENSE; // All variables present in objective
+    KNINT* objectiveGradientIndexValues =  nullptr; // Because KN_DENSE selected above
+    KNLONG nonzeroCountInJacobian = static_cast<KNLONG>(knitroProblem.jacobianRows.size());
+    KN_set_cb_grad(
+            knitroContextPtr, callbackContextPtr,
+            nonzerosInObjective, objectiveGradientIndexValues,
+            nonzeroCountInJacobian,
+            knitroProblem.jacobianRows.data(),
+            knitroProblem.jacobianColumns.data(),
+            callbackGradientEvaluation);
+
+    KNLONG nonzeroCountInHessian = static_cast<KNLONG>(knitroProblem.hessianRows.size());
+    KN_set_cb_hess(knitroContextPtr, callbackContextPtr,
+            nonzeroCountInHessian,
+            knitroProblem.hessianRows.data(),
+            knitroProblem.hessianColumns.data(),
+            callbackHessianEvaluation);
+    KN_set_int_param(knitroContextPtr, KN_PARAM_GRADOPT, KN_GRADOPT_EXACT);
+    // TODO: accurately specify hesspot and concurrent evaluation
+
+    int optimizationResponse = KN_solve(knitroContextPtr);
+    vector<double> primal(knitroProblem.nVariables);
+    vector<double> lambdas(knitroProblem.nVariables + knitroProblem.mConstraints);
+    double objective;
+    KN_get_solution(knitroContextPtr, &optimizationResponse,
+            &objective, primal.data(), lambdas.data());
+    KN_free(&knitroContextPtr);
+    // TODO: parse lambdas into those corresponding to constraints and variables
+    // TODO: response in desired format
 
 }
 
