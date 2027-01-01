@@ -1,6 +1,9 @@
 #include "../../optimization_problem.h"
 #include "knitro_solver.h"
 
+#include <map>
+#include <vector>
+
 #include <knitro.h>
 #include <cppad/cppad.hpp>
 
@@ -10,32 +13,14 @@ namespace solver {
 namespace knitro {
 
 using std::vector;
+using std::map;
 using std::size_t;
 
-using CppAD::ADFun;
-using CppAD::sparse_jac_work;
-using CppAD::sparse_hes_work;
+using CppAD::ADFun; // NOLINT(misc-unused-using-decls)
+using CppAD::sparse_jac_work; // NOLINT(misc-unused-using-decls)
+using CppAD::sparse_hes_work; // NOLINT(misc-unused-using-decls)
 using CppAD::sparse_rc;
 using CppAD::sparse_rcv;
-
-
-struct KnitroProblem {
-    size_t nVariables;
-    size_t mConstraints;
-    ADFun<double> functional;
-
-    sparse_rc<vector<size_t>> jacobianPattern;
-    sparse_rcv<vector<size_t>, vector<double>> jacobianElements;
-    sparse_jac_work jacobianWork;
-    vector<KNINT> jacobianRows; // constraints
-    vector<KNINT> jacobianColumns; // variables
-
-    sparse_rc<vector<size_t>> hessianPattern; // symmetric matrix
-    sparse_rcv<vector<size_t>, vector<double>> hessianElements; //upper triangle
-    sparse_hes_work hessianWork;
-    vector<KNINT> hessianRows; // row <= column
-    vector<KNINT> hessianColumns; // row <= column
-};
 
 
 void fillSparseJacobianPositions(KnitroProblem* knitroProblemPtr) {
@@ -200,6 +185,33 @@ SolverResponse KnitroSolver::solve(const SolverRequest& request) {
 
     KN_context_ptr knitroContextPtr = nullptr;
     KN_new(&knitroContextPtr);
+    specifyVariablesAndConstraints(request, knitroProblem, knitroContextPtr);
+
+    CB_context_ptr callbackContextPtr = nullptr;
+    specifyCallbacks(&knitroProblem, knitroContextPtr, callbackContextPtr);
+
+    KN_set_int_param(knitroContextPtr, KN_PARAM_GRADOPT, KN_GRADOPT_EXACT);
+    setHessianApproach(knitroContextPtr, config.hessianApproach);
+    setConcurrency(knitroContextPtr, config.concurrentEvals);
+    setLinearApproach(knitroContextPtr, config.linearSolver);
+
+    int optimizationStatus = KN_solve(knitroContextPtr);
+    SolverResponse response;
+    response.solutions.resize(knitroProblem.nVariables);
+    response.lagrangians.resize(knitroProblem.nVariables + knitroProblem.mConstraints);
+    KN_get_solution(
+            knitroContextPtr, &optimizationStatus, &response.objectiveValue,
+            response.solutions.data(), response.lagrangians.data());
+    response.lagrangians.resize(knitroProblem.mConstraints);
+    KN_free(&knitroContextPtr);
+    return response;
+}
+
+
+void KnitroSolver::specifyVariablesAndConstraints(
+        const SolverRequest& request,
+        const KnitroProblem& knitroProblem,
+        KN_context_ptr knitroContextPtr) const {
     KN_add_vars(knitroContextPtr, knitroProblem.nVariables, nullptr);
     KN_set_var_lobnds_all(knitroContextPtr, request.vlower.data());
     KN_set_var_upbnds_all(knitroContextPtr, request.vupper.data());
@@ -207,9 +219,15 @@ SolverResponse KnitroSolver::solve(const SolverRequest& request) {
     KN_add_cons(knitroContextPtr,  knitroProblem.mConstraints, nullptr);
     KN_set_con_lobnds_all(knitroContextPtr, request.glower.data());
     KN_set_con_upbnds_all(knitroContextPtr, request.gupper.data());
+}
 
-    CB_context_ptr callbackContextPtr = nullptr;
+void KnitroSolver::specifyCallbacks(
+        KnitroProblem* knitroProblemPtr,
+        KN_context_ptr knitroContextPtr,
+        CB_context_ptr callbackContextPtr) const {
+    auto& knitroProblem = *knitroProblemPtr;
     KN_add_eval_callback_all(knitroContextPtr, callbackFunctionsEvaluation, &callbackContextPtr);
+
     KN_set_cb_user_params(knitroContextPtr, callbackContextPtr, &knitroProblem);
 
     KNINT nonzerosInObjective = KN_DENSE; // All variables present in objective
@@ -229,19 +247,44 @@ SolverResponse KnitroSolver::solve(const SolverRequest& request) {
             knitroProblem.hessianRows.data(),
             knitroProblem.hessianColumns.data(),
             callbackHessianEvaluation);
-    KN_set_int_param(knitroContextPtr, KN_PARAM_GRADOPT, KN_GRADOPT_EXACT);
-    // TODO: accurately specify hesspot and concurrent evaluation
 
-    int optimizationResponse = KN_solve(knitroContextPtr);
-    vector<double> primal(knitroProblem.nVariables);
-    vector<double> lambdas(knitroProblem.nVariables + knitroProblem.mConstraints);
-    double objective;
-    KN_get_solution(knitroContextPtr, &optimizationResponse,
-            &objective, primal.data(), lambdas.data());
-    KN_free(&knitroContextPtr);
-    // TODO: parse lambdas into those corresponding to constraints and variables
-    // TODO: response in desired format
+}
 
+void setHessianApproach(
+        KN_context_ptr knitroContextPtr,
+        const HessianMethod& method) {
+    map<HessianMethod, KNINT> converter;
+    converter[HessianMethod::AUTO] = KN_HESSOPT_AUTO;
+    converter[HessianMethod::EXACT] = KN_HESSOPT_EXACT;
+    converter[HessianMethod::BFGS] = KN_HESSOPT_BFGS;
+    converter[HessianMethod::SR1] = KN_HESSOPT_SR1;
+    converter[HessianMethod::LBFGS] = KN_HESSOPT_LBFGS;
+    KN_set_int_param(knitroContextPtr, KN_PARAM_HESSOPT, converter[method]);
+}
+
+void setConcurrency(
+        KN_context_ptr knitroContextPtr,
+        const ConcurrentEvals& concurrency) {
+    map<ConcurrentEvals, KNINT> converter;
+    converter[ConcurrentEvals::NO] = KN_CONCURRENT_EVALS_NO;
+    converter[ConcurrentEvals::YES] = KN_CONCURRENT_EVALS_YES;
+    KN_set_int_param(knitroContextPtr, KN_PARAM_CONCURRENT_EVALS, converter[concurrency]);
+}
+
+void setLinearApproach(
+        KN_context_ptr knitroContextPtr,
+        const LinearSolver& solver) {
+    map<LinearSolver, KNINT> converter;
+    converter[LinearSolver::AUTO] = KN_LINSOLVER_AUTO;
+    converter[LinearSolver::INTERNAL] = KN_LINSOLVER_INTERNAL;
+    converter[LinearSolver::HYBRID] = KN_LINSOLVER_HYBRID;
+    converter[LinearSolver::DENSE_QR] = KN_LINSOLVER_DENSEQR;
+    converter[LinearSolver::MA27] = KN_LINSOLVER_MA27;
+    converter[LinearSolver::MA57] = KN_LINSOLVER_MA57;
+    converter[LinearSolver::PARDISO] = KN_LINSOLVER_MKLPARDISO;
+    converter[LinearSolver::MA97] = KN_LINSOLVER_MA97;
+    converter[LinearSolver::MA86] = KN_LINSOLVER_MA86;
+    KN_set_int_param(knitroContextPtr, KN_PARAM_LINSOLVER, converter[solver]);
 }
 
 } // namespace knitro
